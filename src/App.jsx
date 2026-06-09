@@ -55,6 +55,20 @@ const DEFAULT_PROJECTS = [
   { id: 'p3', name: 'Ares Gateway', health: 88, owner: 'Siddharth V.', status: 'Review', description: 'API gateway & auth microservice', createdAt: Date.now() - 172800000 },
 ]
 
+// ─── VERSION MIGRATION ────────────────────────────────────────────────────
+// Bumping version clears stale cached data (old user names, old defaults)
+const STORAGE_VERSION = 'v2'
+function migrateStorage() {
+  if (localStorage.getItem('nexus_storage_version') !== STORAGE_VERSION) {
+    // Clear all nexus_ keys to reset to fresh defaults
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('nexus_') || k.startsWith('contributors_') || k.startsWith('insights_') || k.startsWith('board_tasks_'))
+      .forEach(k => localStorage.removeItem(k))
+    localStorage.setItem('nexus_storage_version', STORAGE_VERSION)
+  }
+}
+migrateStorage()
+
 function loadProjects() {
   try {
     const stored = localStorage.getItem('nexus_projects')
