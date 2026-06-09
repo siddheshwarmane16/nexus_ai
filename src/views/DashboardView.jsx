@@ -112,20 +112,42 @@ const BUDGET_DATA = [
   { name: 'Licensing/Tools', value: 25000, fill: '#f59e0b' },
 ]
 
-export default function DashboardView({ activeProject }) {
+export default function DashboardView({ activeProject, projects, setActiveProjectId, openCreateModal }) {
   const [activeTab, setActiveTab] = useState('performance')
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [contributors, setContributors] = useState([
-    { name: 'Arjun Sharma', role: 'Enterprise Lead', initials: 'AS' },
-    { name: 'Siddharth V.', role: 'Tech Lead', initials: 'SV' },
-    { name: 'Nisha K.', role: 'UX Designer', initials: 'NK' },
-    { name: 'Rahul M.', role: 'QA Lead', initials: 'RM' },
-  ])
-  const [insights, setInsights] = useState([
-    { title: 'Bottleneck Detected', msg: 'Developer velocity slowed in Sprint 5 due to API delays.', type: 'alert' },
-    { title: 'Risk Predicted', msg: 'Deployment risk is 30% higher for the weekend release.', type: 'warning' },
-    { title: 'Optimization', msg: 'Reallocating QA to Sprint 6 will increase delivery confidence by 12%.', type: 'info' },
-  ])
+  
+  const [contributors, setContributors] = useState(() => {
+    try {
+      const stored = localStorage.getItem(`contributors_${activeProject?.id}`)
+      if (stored) return JSON.parse(stored)
+    } catch {}
+    return [
+      { name: 'Siddheshwar Mane', role: 'Enterprise Lead', initials: 'SM' },
+      { name: 'Siddharth V.', role: 'Tech Lead', initials: 'SV' },
+      { name: 'Nisha K.', role: 'UX Designer', initials: 'NK' },
+      { name: 'Rahul M.', role: 'QA Lead', initials: 'RM' },
+    ]
+  })
+
+  const [insights, setInsights] = useState(() => {
+    try {
+      const stored = localStorage.getItem(`insights_${activeProject?.id}`)
+      if (stored) return JSON.parse(stored)
+    } catch {}
+    return [
+      { title: 'Bottleneck Detected', msg: 'Developer velocity slowed in Sprint 5 due to API delays.', type: 'alert' },
+      { title: 'Risk Predicted', msg: 'Deployment risk is 30% higher for the weekend release.', type: 'warning' },
+      { title: 'Optimization', msg: 'Reallocating QA to Sprint 6 will increase delivery confidence by 12%.', type: 'info' },
+    ]
+  })
+
+  useEffect(() => {
+    localStorage.setItem(`contributors_${activeProject?.id}`, JSON.stringify(contributors))
+  }, [contributors, activeProject?.id])
+
+  useEffect(() => {
+    localStorage.setItem(`insights_${activeProject?.id}`, JSON.stringify(insights))
+  }, [insights, activeProject?.id])
 
   const runFullAnalysis = async () => {
     setIsAnalyzing(true)
@@ -205,9 +227,9 @@ Separate them by newlines.`
                  if (hour < 12) return 'Good Morning'
                  if (hour < 18) return 'Good Afternoon'
                  return 'Good Evening'
-               })()}, <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">Arjun Sharma</span>
+               })()}, <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">Siddheshwar Mane</span>
              </h1>
-             <p className="text-sm text-slate-400 font-medium max-w-xl">
+             <p className="text-sm text-slate-400 font-medium max-w-xl font-sans">
                {activeProject.name} is currently running at <span className="text-emerald-400 font-bold">{activeProject.health}% health</span>. 
                All delivery pipelines are optimal, with 8 active neural agents monitoring sprint execution.
              </p>
@@ -285,7 +307,7 @@ Separate them by newlines.`
            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
               <div>
                 <h3 className="text-xl font-black text-white tracking-tight">Delivery Performance</h3>
-                <p className="text-sm text-slate-500 font-medium">System Intelligence Forecast: <span className="text-indigo-400">High Confidence</span></p>
+                <p className="text-sm text-slate-500 font-medium font-sans">System Intelligence Forecast: <span className="text-indigo-400">High Confidence</span></p>
               </div>
               
               {/* Tab Selector */}
@@ -426,7 +448,7 @@ Separate them by newlines.`
                           {insight.type}
                         </span>
                       </div>
-                      <p className="text-[12px] text-slate-400 leading-relaxed font-medium mt-1">{insight.msg}</p>
+                      <p className="text-[12px] text-slate-400 leading-relaxed font-medium mt-1 font-sans">{insight.msg}</p>
                       
                       <div className="mt-3 pt-3 border-t border-white/5 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                         <button className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-[9px] font-black text-slate-300 uppercase tracking-widest transition-colors">
@@ -456,6 +478,79 @@ Separate them by newlines.`
         </div>
  
       </div>
+
+      {/* ══ ACTIVE WORKSPACES & PROJECTS ════════════════════════════════════ */}
+      <div className="mb-10">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-xl font-black text-white tracking-tight">Active Workspaces & Projects</h3>
+            <p className="text-sm text-slate-500 font-medium font-sans">Select a project to switch your neural environment</p>
+          </div>
+          <button
+            onClick={openCreateModal}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs transition-all shadow-glow-indigo hover:scale-[1.02] active:scale-[0.98]"
+          >
+            <Plus size={14} /> New Project
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {projects && projects.map((p) => {
+            const isActive = p.id === activeProject.id;
+            return (
+              <div
+                key={p.id}
+                onClick={() => setActiveProjectId(p.id)}
+                className={cn(
+                  "p-6 rounded-[32px] border transition-all duration-300 relative overflow-hidden group cursor-pointer flex flex-col justify-between min-h-[160px]",
+                  isActive 
+                    ? "bg-indigo-500/10 border-indigo-500/40 shadow-glow-indigo" 
+                    : "bg-white/[0.02] border-white/5 hover:border-white/10 hover:bg-white/[0.04]"
+                )}
+              >
+                <div>
+                  <div className="flex justify-between items-start gap-2 mb-3">
+                    <span className={cn(
+                      "px-2.5 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider",
+                      p.status === 'In Progress' ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20' :
+                      p.status === 'Planning' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
+                      p.status === 'Review' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' :
+                      'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    )}>
+                      {p.status}
+                    </span>
+                    <span className="text-xs font-black text-emerald-400">{p.health}% Health</span>
+                  </div>
+                  <h4 className="text-base font-black text-white group-hover:text-indigo-400 transition-colors truncate">{p.name}</h4>
+                  <p className="text-xs text-slate-500 mt-1 line-clamp-2 font-medium font-sans">{p.description || "No description provided."}</p>
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
+                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Owner: {p.owner}</span>
+                  {isActive ? (
+                    <span className="flex items-center gap-1 text-[10px] text-indigo-400 font-black uppercase tracking-widest">
+                      <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-ping" /> Active
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-600 font-black tracking-widest group-hover:text-slate-400 transition-colors uppercase">Switch</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Add Project Card */}
+          <div
+            onClick={openCreateModal}
+            className="p-6 rounded-[32px] border-2 border-dashed border-white/10 hover:border-indigo-500/30 bg-transparent transition-all duration-300 flex flex-col items-center justify-center gap-3 cursor-pointer group min-h-[160px]"
+          >
+            <div className="h-10 w-10 rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:text-indigo-400 group-hover:scale-110 transition-all">
+              <Plus size={20} />
+            </div>
+            <span className="text-xs font-black text-slate-500 group-hover:text-indigo-400 transition-colors uppercase tracking-widest">Initialize New Project</span>
+          </div>
+        </div>
+      </div>
  
       {/* ══ TEAM ACTIVITY & CONTRIBUTORS ════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -465,8 +560,8 @@ Separate them by newlines.`
             </h3>
             <div className="space-y-6">
                {[
-                 { user: 'Siddharth V.', action: 'merged PR #243 into', target: 'staging', time: 'Just now' },
-                 { user: 'Arjun Sharma', action: 'approved architectural schema for', target: 'API Gateway', time: '5 hours ago' },
+                 { user: 'Siddheshwar Mane', action: 'merged PR #243 into', target: 'staging', time: 'Just now' },
+                 { user: 'Siddheshwar Mane', action: 'approved architectural schema for', target: 'API Gateway', time: '5 hours ago' },
                  { user: 'Nisha K.', action: 'published wireframes design asset for', target: 'Dashboard UI', time: '1 day ago' },
                ].map((feed, i) => {
                  const avatarGradients = [

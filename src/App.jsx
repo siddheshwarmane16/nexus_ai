@@ -50,7 +50,7 @@ const VIEWS = [
 
 // ─── DEFAULT PROJECTS ────────────────────────────────────────────────────
 const DEFAULT_PROJECTS = [
-  { id: 'p1', name: 'Apollo Platform', health: 94, owner: 'Arjun S.', status: 'In Progress', description: 'Next-gen cloud delivery platform', createdAt: Date.now() - 864000000 },
+  { id: 'p1', name: 'Apollo Platform', health: 94, owner: 'Siddheshwar M.', status: 'In Progress', description: 'Next-gen cloud delivery platform', createdAt: Date.now() - 864000000 },
   { id: 'p2', name: 'Hermes Dashboard', health: 78, owner: 'Nisha K.', status: 'Planning', description: 'Real-time analytics dashboard', createdAt: Date.now() - 432000000 },
   { id: 'p3', name: 'Ares Gateway', health: 88, owner: 'Siddharth V.', status: 'Review', description: 'API gateway & auth microservice', createdAt: Date.now() - 172800000 },
 ]
@@ -292,7 +292,7 @@ export default function App() {
                     type="text"
                     value={newProject.owner}
                     onChange={(e) => setNewProject(prev => ({ ...prev, owner: e.target.value }))}
-                    placeholder="e.g. Arjun Sharma"
+                    placeholder="e.g. Siddheshwar Mane"
                     className="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-sm text-white placeholder:text-slate-600 outline-none focus:border-indigo-500/50 transition-all"
                   />
                 </div>
@@ -410,13 +410,16 @@ export default function App() {
 
           {/* Project Dropdown */}
           <AnimatePresence>
-            {isProjectDropdownOpen && !sidebarCollapsed && (
+            {isProjectDropdownOpen && (
               <motion.div
                 initial={{ opacity: 0, y: -8, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                className="absolute left-4 right-4 top-[calc(100%+6px)] z-[60] rounded-2xl border border-white/10 bg-[#070814]/98 backdrop-blur-2xl shadow-2xl p-2 max-h-[400px] overflow-y-auto custom-scroll"
+                className={cn(
+                  "absolute z-[60] rounded-2xl border border-white/10 bg-[#070814]/98 backdrop-blur-2xl shadow-2xl p-2 max-h-[400px] overflow-y-auto custom-scroll",
+                  sidebarCollapsed ? "left-[90px] top-0 w-[240px]" : "left-4 right-4 top-[calc(100%+6px)]"
+                )}
               >
                 {/* Project History Label */}
                 <div className="px-3 py-2 flex items-center justify-between">
@@ -522,10 +525,10 @@ export default function App() {
              {!sidebarCollapsed && <span className="text-sm font-semibold">Settings</span>}
            </button>
            <div className={cn("flex items-center gap-3 p-3 rounded-2xl bg-white/5", sidebarCollapsed && "justify-center")}>
-              <div className="h-8 w-8 rounded-full bg-slate-800 border-2 border-indigo-500 flex items-center justify-center font-bold text-xs ring-2 ring-indigo-500/20">AS</div>
+              <div className="h-8 w-8 rounded-full bg-slate-800 border-2 border-indigo-500 flex items-center justify-center font-bold text-xs ring-2 ring-indigo-500/20">SM</div>
               {!sidebarCollapsed && (
                 <div className="flex-1 overflow-hidden">
-                  <p className="text-xs font-bold text-white truncate">Arjun Sharma</p>
+                  <p className="text-xs font-bold text-white truncate">Siddheshwar Mane</p>
                   <p className="text-[10px] text-slate-500 truncate">Enterprise Lead</p>
                 </div>
               )}
@@ -629,8 +632,26 @@ export default function App() {
               className="h-full w-full overflow-hidden"
             >
               {(() => {
-                const ActiveComponent = VIEWS.find(v => v.id === activeView)?.component
-                return ActiveComponent ? <ActiveComponent activeProject={activeProject} /> : null
+                switch (activeView) {
+                  case 'dashboard':
+                    return (
+                      <DashboardView 
+                        activeProject={activeProject} 
+                        projects={projects}
+                        setActiveProjectId={switchProject}
+                        openCreateModal={() => setIsCreateModalOpen(true)}
+                        deleteProject={deleteProject}
+                      />
+                    )
+                  case 'board':
+                    return <BoardView activeProject={activeProject} />
+                  case 'studio':
+                    return <StudioView activeProject={activeProject} />
+                  case 'nexus':
+                    return <NexusView activeProject={activeProject} />
+                  default:
+                    return null
+                }
               })()}
             </motion.div>
           </AnimatePresence>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { 
   Plus, 
@@ -26,13 +26,13 @@ const INITIAL_BOARD = {
   ],
   todo: [
     { id: 't3', title: 'API Integration with Stripe', priority: 'High', tags: ['Backend', 'Payment'], comments: 3, files: 1, assignee: 'SV', due: 'Jun 14', subtasks: { done: 0, total: 2 } },
-    { id: 't4', title: 'Optimize Database Queries', priority: 'Low', tags: ['DB', 'Performance'], comments: 0, files: 0, assignee: 'AS', due: 'Jun 20', subtasks: { done: 1, total: 4 } },
+    { id: 't4', title: 'Optimize Database Queries', priority: 'Low', tags: ['DB', 'Performance'], comments: 0, files: 0, assignee: 'SM', due: 'Jun 20', subtasks: { done: 1, total: 4 } },
   ],
   progress: [
     { id: 't5', title: 'Real-time WebSocket implementation', priority: 'High', tags: ['Networking'], comments: 8, files: 4, assignee: 'SV', due: 'Jun 11', subtasks: { done: 2, total: 3 } },
   ],
   done: [
-    { id: 't6', title: 'Setup CI/CD Pipeline', priority: 'High', tags: ['DevOps'], comments: 2, files: 1, assignee: 'AS', due: 'Completed', subtasks: { done: 5, total: 5 } },
+    { id: 't6', title: 'Setup CI/CD Pipeline', priority: 'High', tags: ['DevOps'], comments: 2, files: 1, assignee: 'SM', due: 'Completed', subtasks: { done: 5, total: 5 } },
   ]
 }
 
@@ -43,8 +43,18 @@ const COLUMNS = [
   { id: 'done', label: 'Completed', border: 'border-t-emerald-500', text: 'text-emerald-400' },
 ]
 
-export default function BoardView() {
-  const [board, setBoard] = useState(INITIAL_BOARD)
+export default function BoardView({ activeProject }) {
+  const [board, setBoard] = useState(() => {
+    try {
+      const stored = localStorage.getItem(`board_tasks_${activeProject?.id || 'default'}`)
+      if (stored) return JSON.parse(stored)
+    } catch {}
+    return INITIAL_BOARD
+  })
+
+  useEffect(() => {
+    localStorage.setItem(`board_tasks_${activeProject?.id || 'default'}`, JSON.stringify(board))
+  }, [board, activeProject?.id])
   const [editingTask, setEditingTask] = useState(null)
   const [aiGoal, setAiGoal] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
@@ -91,7 +101,7 @@ export default function BoardView() {
       tags: ['General'],
       comments: 0,
       files: 0,
-      assignee: 'AS',
+      assignee: 'SM',
       due: 'Jun 22',
       subtasks: { done: 0, total: 1 }
     }
