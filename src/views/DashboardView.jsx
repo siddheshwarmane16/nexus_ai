@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { 
   TrendingUp, 
@@ -35,11 +35,48 @@ import { cn } from "../lib/utils"
 import { callGeminiAPI } from "../api/gemini"
 
 const STATS = [
-  { label: 'Project Health', value: '94%', icon: <ShieldAlert size={20} />, color: 'text-emerald-400', trend: '+2.4%' },
-  { label: 'Delivery ROI', value: '$240k', icon: <TrendingUp size={20} />, color: 'text-indigo-400', trend: '+12%' },
-  { label: 'Team Velocity', value: '62 pts', icon: <Zap size={20} />, color: 'text-amber-400', trend: '+5.1%' },
-  { label: 'Active Risks', value: '3 High', icon: <AlertCircle size={20} />, color: 'text-rose-400', trend: '-20%' },
+  { label: 'Project Health', value: '94%', icon: <ShieldAlert size={20} />, color: 'text-emerald-400', trend: '+2.4%', sparkline: [{ val: 88 }, { val: 90 }, { val: 89 }, { val: 92 }, { val: 94 }] },
+  { label: 'Delivery ROI', value: '$240k', icon: <TrendingUp size={20} />, color: 'text-indigo-400', trend: '+12%', sparkline: [{ val: 120 }, { val: 150 }, { val: 190 }, { val: 210 }, { val: 240 }] },
+  { label: 'Team Velocity', value: '62 pts', icon: <Zap size={20} />, color: 'text-amber-400', trend: '+5.1%', sparkline: [{ val: 45 }, { val: 55 }, { val: 50 }, { val: 58 }, { val: 62 }] },
+  { label: 'Active Risks', value: '3 High', icon: <AlertCircle size={20} />, color: 'text-rose-400', trend: '-20%', sparkline: [{ val: 6 }, { val: 5 }, { val: 4 }, { val: 4 }, { val: 3 }] },
 ]
+
+function AnimatedCounter({ value }) {
+  const [displayVal, setDisplayVal] = useState("0")
+  
+  useEffect(() => {
+    const numStr = value.replace(/[^0-9.]/g, '')
+    const prefix = value.match(/^\D+/)?.[0] || ''
+    const suffix = value.match(/\D+$/)?.[0] || ''
+    
+    if (!numStr) {
+      setDisplayVal(value)
+      return
+    }
+    
+    const target = parseFloat(numStr)
+    let start = 0
+    const duration = 1200 // ms
+    const steps = 40
+    const stepTime = duration / steps
+    const increment = target / steps
+    
+    const timer = setInterval(() => {
+      start += increment
+      if (start >= target) {
+        clearInterval(timer)
+        setDisplayVal(value)
+      } else {
+        const formatted = Number.isInteger(target) ? Math.floor(start) : start.toFixed(1)
+        setDisplayVal(`${prefix}${formatted}${suffix}`)
+      }
+    }, stepTime)
+    
+    return () => clearInterval(timer)
+  }, [value])
+  
+  return <span>{displayVal}</span>
+}
 
 const PERFORMANCE_DATA = [
   { name: 'Sprint 1', velocity: 45, confidence: 80 },
@@ -157,6 +194,38 @@ Separate them by newlines.`
   return (
     <div className="h-full overflow-y-auto p-8 custom-scroll">
       
+      {/* ══ WELCOME BANNER ══════════════════════════════════════════════════ */}
+      <div className="p-8 rounded-[40px] bg-gradient-to-br from-indigo-950/40 via-violet-950/20 to-transparent border border-white/5 mb-10 relative overflow-hidden group">
+         <div className="absolute -right-10 -top-10 h-40 w-40 bg-indigo-500/10 rounded-full blur-3xl group-hover:scale-125 transition-transform duration-700" />
+         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+           <div>
+             <h1 className="text-3xl font-black text-white tracking-tight mb-2">
+               {(() => {
+                 const hour = new Date().getHours()
+                 if (hour < 12) return 'Good Morning'
+                 if (hour < 18) return 'Good Afternoon'
+                 return 'Good Evening'
+               })()}, <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">Arjun Sharma</span>
+             </h1>
+             <p className="text-sm text-slate-400 font-medium max-w-xl">
+               {activeProject.name} is currently running at <span className="text-emerald-400 font-bold">{activeProject.health}% health</span>. 
+               All delivery pipelines are optimal, with 8 active neural agents monitoring sprint execution.
+             </p>
+           </div>
+           
+           <div className="flex gap-4 p-3 rounded-2xl bg-white/5 border border-white/5 backdrop-blur-md self-start md:self-auto">
+             <div className="text-left px-3 border-r border-white/10">
+               <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Workspace Status</p>
+               <p className="text-sm font-black text-white">{activeProject.status}</p>
+             </div>
+             <div className="text-left px-3">
+               <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest">Lead Owner</p>
+               <p className="text-sm font-black text-white">{activeProject.owner}</p>
+             </div>
+           </div>
+         </div>
+      </div>
+      
       {/* ══ EXECUTIVE OVERVIEW ══════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
         {STATS.map((stat, i) => (
@@ -165,23 +234,49 @@ Separate them by newlines.`
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="p-6 rounded-[32px] enterprise-glass border border-white/5 relative group cursor-default"
+            className="p-6 rounded-[32px] enterprise-glass border border-white/5 hover:border-indigo-500/30 transition-all duration-300 relative overflow-hidden group cursor-default"
           >
-            <div className={cn("mb-4 h-12 w-12 rounded-2xl flex items-center justify-center bg-white/5 shadow-inner transition-transform group-hover:scale-110", stat.color)}>
+            <div className={cn(
+              "mb-4 h-12 w-12 rounded-2xl flex items-center justify-center shadow-inner transition-transform group-hover:scale-110",
+              stat.color.includes('emerald') ? 'bg-emerald-500/10 text-emerald-400' :
+              stat.color.includes('indigo') ? 'bg-indigo-500/10 text-indigo-400' :
+              stat.color.includes('amber') ? 'bg-amber-500/10 text-amber-400' :
+              'bg-rose-500/10 text-rose-400'
+            )}>
               {stat.icon}
             </div>
-            <p className="text-[12px] font-bold text-slate-500 uppercase tracking-widest mb-1">{stat.label}</p>
-            <div className="flex items-end gap-3">
-              <h3 className="text-3xl font-black text-white">{stat.value}</h3>
-              <span className={cn("text-[11px] font-bold mb-1", stat.trend.includes('+') ? 'text-emerald-400' : 'text-rose-400')}>
-                {stat.trend}
-              </span>
+            
+            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">{stat.label}</p>
+            
+            <div className="flex items-center justify-between mt-2">
+              <div>
+                <h3 className="text-2xl font-black text-white">
+                  <AnimatedCounter value={stat.value} />
+                </h3>
+                <span className={cn("text-[10px] font-bold", stat.trend.includes('+') ? 'text-emerald-400' : 'text-rose-400')}>
+                  {stat.trend}
+                </span>
+              </div>
+              
+              <div className="h-8 w-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={stat.sparkline}>
+                    <Area 
+                      type="monotone" 
+                      dataKey="val" 
+                      stroke={stat.color.includes('emerald') ? '#10b981' : stat.color.includes('indigo') ? '#6366f1' : stat.color.includes('amber') ? '#f59e0b' : '#f43f5e'} 
+                      fill={stat.color.includes('emerald') ? 'rgba(16, 185, 129, 0.05)' : stat.color.includes('indigo') ? 'rgba(99, 102, 241, 0.05)' : stat.color.includes('amber') ? 'rgba(245, 158, 11, 0.05)' : 'rgba(244, 63, 94, 0.05)'} 
+                      strokeWidth={1.5} 
+                      dot={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-            <div className={cn("absolute -bottom-2 -right-2 h-16 w-16 opacity-[0.03] blur-2xl rounded-full", stat.color.replace('text-', 'bg-'))} />
           </motion.div>
         ))}
       </div>
-
+      
       {/* ══ ANALYTICS GRID ══════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-10">
         
@@ -224,38 +319,54 @@ Separate them by newlines.`
                         <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
                         <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
                       </linearGradient>
+                      <linearGradient id="colorConfidence" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.2}/>
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                      </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.03)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ dy: 10, fill: '#64748b', fontSize: 10 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.9)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.95)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
                       itemStyle={{ color: '#818cf8' }}
                     />
                     <Area type="monotone" name="Velocity" dataKey="velocity" stroke="#6366f1" strokeWidth={4} fillOpacity={1} fill="url(#colorVelocity)" />
-                    <Area type="monotone" name="Confidence %" dataKey="confidence" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" fill="transparent" />
+                    <Area type="monotone" name="Confidence %" dataKey="confidence" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorConfidence)" />
                   </AreaChart>
                 ) : activeTab === 'velocity' ? (
                   <BarChart data={VELOCITY_DATA}>
+                    <defs>
+                      <linearGradient id="colorDelivered" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={1}/>
+                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.8}/>
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.03)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ dy: 10, fill: '#64748b', fontSize: 10 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.9)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.95)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
                     />
-                    <Bar name="Planned" dataKey="planned" fill="rgba(255,255,255,0.08)" radius={[4, 4, 0, 0]} />
-                    <Bar name="Delivered" dataKey="delivered" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                    <Bar name="Planned" dataKey="planned" fill="rgba(255,255,255,0.08)" radius={[6, 6, 0, 0]} />
+                    <Bar name="Delivered" dataKey="delivered" fill="url(#colorDelivered)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 ) : activeTab === 'risks' ? (
-                  <LineChart data={RISK_DATA}>
+                  <AreaChart data={RISK_DATA}>
+                    <defs>
+                      <linearGradient id="colorRisk" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.03)" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ dy: 10, fill: '#64748b', fontSize: 10 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.9)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.95)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
                     />
-                    <Line type="monotone" name="Risk Score" dataKey="score" stroke="#f43f5e" strokeWidth={4} activeDot={{ r: 8 }} />
-                  </LineChart>
+                    <Area type="monotone" name="Risk Score" dataKey="score" stroke="#f43f5e" strokeWidth={4} fillOpacity={1} fill="url(#colorRisk)" />
+                  </AreaChart>
                 ) : (
                   <PieChart>
                     <Pie
@@ -272,7 +383,7 @@ Separate them by newlines.`
                       ))}
                     </Pie>
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.9)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
+                      contentStyle={{ backgroundColor: 'rgba(3, 4, 11, 0.95)', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.1)', color: '#fff' }}
                       formatter={(value) => `$${value.toLocaleString()}`}
                     />
                   </PieChart>
@@ -280,7 +391,7 @@ Separate them by newlines.`
               </ResponsiveContainer>
            </div>
         </div>
-
+ 
         {/* Intelligence Sidepanel */}
         <div className="p-8 rounded-[40px] enterprise-glass border border-white/5 flex flex-col justify-between">
            <div>
@@ -290,21 +401,50 @@ Separate them by newlines.`
                 </div>
                 <h3 className="text-lg font-black text-white">AI Insights</h3>
              </div>
-
-             <div className="space-y-6">
-                {insights.map((insight, idx) => (
-                  <div key={idx} className="p-5 rounded-2xl bg-white/[0.03] border border-white/5 relative overflow-hidden group hover:bg-white/[0.05] transition-all">
-                    <div className={cn(
-                      "absolute left-0 top-0 bottom-0 w-1",
-                      insight.type === 'alert' ? 'bg-rose-500' : insight.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
-                    )} />
-                    <h4 className="text-[14px] font-bold text-white mb-1">{insight.title}</h4>
-                    <p className="text-[12px] text-slate-500 leading-relaxed font-medium">{insight.msg}</p>
-                  </div>
-                ))}
-             </div>
+ 
+             {isAnalyzing ? (
+               <div className="space-y-4 py-12 flex flex-col items-center justify-center">
+                 <div className="h-8 w-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                 <p className="text-[10px] text-indigo-400 font-black uppercase tracking-widest animate-pulse">Running Neural Analysis...</p>
+               </div>
+             ) : (
+               <div className="space-y-5">
+                  {insights.map((insight, idx) => (
+                    <div key={idx} className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 relative overflow-hidden group hover:bg-white/[0.04] transition-all duration-300">
+                      <div className={cn(
+                        "absolute left-0 top-0 bottom-0 w-1",
+                        insight.type === 'alert' ? 'bg-rose-500' : insight.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
+                      )} />
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <h4 className="text-[14px] font-bold text-white leading-snug">{insight.title}</h4>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-wider scale-90",
+                          insight.type === 'alert' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
+                          insight.type === 'warning' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' :
+                          'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                        )}>
+                          {insight.type}
+                        </span>
+                      </div>
+                      <p className="text-[12px] text-slate-400 leading-relaxed font-medium mt-1">{insight.msg}</p>
+                      
+                      <div className="mt-3 pt-3 border-t border-white/5 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <button className="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-[9px] font-black text-slate-300 uppercase tracking-widest transition-colors">
+                          Investigate
+                        </button>
+                        <button 
+                          onClick={() => setInsights(prev => prev.filter((_, i) => i !== idx))}
+                          className="px-2.5 py-1 rounded hover:bg-rose-500/10 text-[9px] font-black text-slate-500 hover:text-rose-400 uppercase tracking-widest transition-colors"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+               </div>
+             )}
            </div>
-
+ 
            <button 
              onClick={runFullAnalysis}
              disabled={isAnalyzing}
@@ -314,9 +454,9 @@ Separate them by newlines.`
              {isAnalyzing ? "Analyzing Sprint Data..." : "Run Full Analysis"}
            </button>
         </div>
-
+ 
       </div>
-
+ 
       {/* ══ TEAM ACTIVITY & CONTRIBUTORS ════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
          <div className="p-8 rounded-[40px] enterprise-glass border border-white/5">
@@ -325,38 +465,59 @@ Separate them by newlines.`
             </h3>
             <div className="space-y-6">
                {[
-                 { user: 'Siddharth V.', action: 'merged PR #243 into', target: 'staging', time: '2 hours ago' },
+                 { user: 'Siddharth V.', action: 'merged PR #243 into', target: 'staging', time: 'Just now' },
                  { user: 'Arjun Sharma', action: 'approved architectural schema for', target: 'API Gateway', time: '5 hours ago' },
                  { user: 'Nisha K.', action: 'published wireframes design asset for', target: 'Dashboard UI', time: '1 day ago' },
-               ].map((feed, i) => (
-                 <div key={i} className="flex gap-4">
-                    <div className="h-10 w-10 rounded-full bg-slate-800 border-2 border-indigo-500/20 shadow-xl flex-shrink-0 flex items-center justify-center font-bold text-xs text-white">
-                      {feed.user.split(' ').map(n => n[0]).join('')}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] text-white font-medium">
-                        <span className="font-bold">{feed.user}</span> {feed.action} <span className="text-indigo-400">{feed.target}</span>
-                      </p>
-                      <p className="text-[11px] text-slate-600 font-bold uppercase mt-1">{feed.time}</p>
-                    </div>
-                 </div>
-               ))}
+               ].map((feed, i) => {
+                 const avatarGradients = [
+                   'from-indigo-500 to-purple-600',
+                   'from-sky-400 to-blue-500',
+                   'from-emerald-400 to-teal-500',
+                   'from-amber-400 to-orange-500'
+                 ]
+                 return (
+                   <div key={i} className="flex gap-4 group cursor-default p-2 rounded-2xl hover:bg-white/[0.01] transition-all duration-300">
+                      <div className={cn(
+                        "h-10 w-10 rounded-full bg-gradient-to-br shadow-xl flex-shrink-0 flex items-center justify-center font-bold text-xs text-white",
+                        avatarGradients[i % avatarGradients.length]
+                      )}>
+                        {feed.user.split(' ').map(n => n[0]).join('')}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] text-slate-300 font-medium">
+                          <span className="font-bold text-white">{feed.user}</span> {feed.action} <span className="text-indigo-400 font-bold">{feed.target}</span>
+                        </p>
+                        <p className="text-[10px] text-slate-500 font-black uppercase mt-1">{feed.time}</p>
+                      </div>
+                   </div>
+                 )
+               })}
             </div>
          </div>
-
+ 
          <div className="p-8 rounded-[40px] enterprise-glass border border-white/5">
             <h3 className="text-xl font-black text-white tracking-tight mb-8 flex items-center gap-3">
               <Users size={20} className="text-slate-500" /> Key Contributors
             </h3>
             <div className="flex flex-wrap gap-4 items-center">
-               {contributors.map((c, i) => (
-                 <div key={i} className="group relative" title={`${c.name} - ${c.role}`}>
-                    <div className="h-14 w-14 rounded-2xl bg-slate-800 border border-white/10 flex items-center justify-center text-lg font-bold text-slate-300 transition-transform hover:scale-110 cursor-pointer">
-                      {c.initials}
-                    </div>
-                    <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-emerald-500 ring-4 ring-[#0a0b1e]" />
-                 </div>
-               ))}
+               {contributors.map((c, i) => {
+                 const ringColors = ['border-emerald-500', 'border-amber-500', 'border-slate-500', 'border-emerald-500']
+                 const dotColors = ['bg-emerald-500', 'bg-amber-500', 'bg-slate-500', 'bg-emerald-500']
+                 return (
+                   <div key={i} className="group relative">
+                      <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 flex items-center justify-center text-lg font-bold text-slate-300 transition-all duration-300 hover:scale-110 hover:border-indigo-500/50 cursor-pointer shadow-md">
+                        {c.initials}
+                      </div>
+                      <div className={cn("absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-[#03040b]", dotColors[i % dotColors.length])} />
+                      
+                      {/* CSS Tooltip */}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-1.5 bg-[#070814]/95 border border-white/10 rounded-xl shadow-2xl text-[10px] text-white opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-300 whitespace-nowrap z-50">
+                        <p className="font-bold">{c.name}</p>
+                        <p className="text-slate-500 text-[9px] font-medium">{c.role}</p>
+                      </div>
+                   </div>
+                 )
+               })}
                <button 
                  onClick={addContributor}
                  className="h-14 w-14 rounded-2xl border border-dashed border-white/20 hover:border-indigo-500/50 flex items-center justify-center text-slate-500 hover:text-white transition-all active:scale-95"
@@ -366,7 +527,7 @@ Separate them by newlines.`
             </div>
          </div>
       </div>
-
+ 
     </div>
   )
 }

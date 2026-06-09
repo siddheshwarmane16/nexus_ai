@@ -447,9 +447,15 @@ CRITICAL DIAGRAM RULES:
 - NEVER truncate or abbreviate diagrams. Complete every diagram fully.`
 
 export default function NexusView() {
-  const [messages, setMessages] = useState(() => [
-    { role: 'assistant', agent: 'PM', text: '# NEXUS AI Intelligence Active\n\nI am connected to the **Apollo Platform** workspace. Select an agent or enable **Multi-Agent Cascade** to orchestrate software delivery.', ts: Date.now() }
-  ])
+  const [messages, setMessages] = useState([])
+  const [copiedMsgId, setCopiedMsgId] = useState(null)
+  
+  const handleCopyMessage = (text, idx) => {
+    navigator.clipboard.writeText(text)
+    setCopiedMsgId(idx)
+    setTimeout(() => setCopiedMsgId(null), 2000)
+  }
+
   const [draft, setDraft] = useState("")
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamingText, setStreamingText] = useState("")
@@ -589,26 +595,28 @@ As the Project Manager, synthesize a complete delivery plan including:
     <div className="h-full flex flex-col bg-transparent relative overflow-hidden">
       
       {/* ══ AGENT PULSE BAR ═════════════════════════════════════════════════ */}
-      <div className="px-6 py-3 border-b border-white/5 flex flex-col md:flex-row md:items-center md:justify-between bg-white/[0.01] gap-3 flex-shrink-0">
-         <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest mr-2">Agent Roster:</span>
-            {AGENTS.map(agent => (
-              <button 
-                key={agent.id}
-                onClick={() => { setActiveAgent(agent.id); setIsCascadeMode(false); }}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all border flex items-center gap-1.5",
-                  activeAgent === agent.id && !isCascadeMode
-                    ? `bg-indigo-500/10 border-indigo-500/30 text-indigo-400 shadow-glow-indigo`
-                    : "border-transparent text-slate-500 hover:text-slate-300"
-                )}
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", agent.color)} />
-                {agent.id}
-              </button>
-            ))}
+      <div className="px-6 py-3 border-b border-white/5 flex flex-col lg:flex-row lg:items-center lg:justify-between bg-white/[0.01] gap-3 flex-shrink-0">
+         <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Neural Agent Roster:</span>
+            <div className="flex items-center gap-2 overflow-x-auto py-1 custom-scroll max-w-[calc(100vw-350px)]">
+              {AGENTS.map(agent => (
+                <button 
+                  key={agent.id}
+                  onClick={() => { setActiveAgent(agent.id); setIsCascadeMode(false); }}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border flex items-center gap-2 flex-shrink-0",
+                    activeAgent === agent.id && !isCascadeMode
+                      ? `bg-indigo-500/10 border-indigo-500/30 text-indigo-400 shadow-glow-indigo ring-1 ring-indigo-500/30`
+                      : "border-white/5 bg-white/[0.01] text-slate-500 hover:text-slate-300"
+                  )}
+                >
+                  <span className={cn("h-2 w-2 rounded-full", agent.color, activeAgent === agent.id && !isCascadeMode && "animate-pulse")} />
+                  <span>{agent.name}</span>
+                </button>
+              ))}
+            </div>
          </div>
-         <div className="flex items-center gap-4">
+         <div className="flex items-center gap-4 flex-shrink-0">
             {/* Cascade Mode Toggle */}
             <button 
               onClick={() => { setIsCascadeMode(!isCascadeMode); if (!isCascadeMode) setActiveAgent(""); }}
@@ -628,29 +636,150 @@ As the Project Manager, synthesize a complete delivery plan including:
 
       {/* ══ CHAT AREA ═══════════════════════════════════════════════════════ */}
       <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8 custom-scroll">
+         {/* Empty State */}
+         {messages.length === 0 && (
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 max-w-2xl mx-auto space-y-6 my-12">
+              <div className="h-16 w-16 rounded-[24px] bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-glow-indigo animate-bounce-slow">
+                <Bot size={32} className="text-white animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-black text-white tracking-tight">Nexus AI Workspace</h3>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Multi-Agent Delivery Co-Pilot</p>
+              </div>
+              <p className="text-sm text-slate-400 leading-relaxed font-medium">
+                Consult individual specialist agents for target queries, or toggle **Cascade Mode** to orchestrate a collaborative plan across Product, Architecture, QA, and Project Management.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full pt-4">
+                {[
+                  { label: "Milestone Roadmap", prompt: "Can you design a 6-sprint delivery roadmap for a payment gateway integration?" },
+                  { label: "Draft PRD Stories", prompt: "Write user stories and Gherkin criteria for user login authentication." },
+                  { label: "System Design Schema", prompt: "Create a database schema with erDiagram for inventory management." },
+                  { label: "QA Test Plan Matrix", prompt: "Formulate test cases for a multi-tenant subscription flow." }
+                ].map((starter, i) => (
+                  <button 
+                    key={i} 
+                    onClick={() => setDraft(starter.prompt)}
+                    className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/5 hover:border-indigo-500/20 text-left transition-all duration-300 group/starter"
+                  >
+                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1 group-hover/starter:text-indigo-300">{starter.label}</p>
+                    <p className="text-[12px] text-slate-500 group-hover/starter:text-slate-300 font-semibold line-clamp-2">{starter.prompt}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+         )}
+
          {messages.map((m, idx) => {
-           const isUser = m.role === 'user'
-           const agentInfo = AGENTS.find(a => a.id === m.agent)
-           return (
-             <div key={idx} className={cn("flex items-start gap-4 max-w-5xl mx-auto", isUser ? 'flex-row-reverse' : '')}>
-                <div className={cn(
-                  "h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center font-black text-xs shadow-md border",
-                  isUser ? 'bg-slate-800 border-white/10 text-slate-300' : `${agentInfo?.color || 'bg-indigo-600'} border-transparent text-white`
-                )}>
-                  {isUser ? 'U' : (m.agent || 'AI')}
-                </div>
-                <div className={cn("flex-1 min-w-0 space-y-1.5", isUser ? 'text-right' : 'text-left')}>
-                   <div className={cn(
-                     "p-5 rounded-[24px] break-words text-slate-300 font-medium leading-relaxed overflow-hidden",
-                     isUser ? 'bg-white/5 border border-white/5 ml-20' : 'enterprise-glass border border-white/5 mr-20'
-                   )}>
-                      {/* Attached Multimodal Image inside chat bubble */}
-                      {m.image && (
-                        <div className={cn("mb-4 overflow-hidden rounded-xl border border-white/10 max-w-sm", isUser ? "ml-auto" : "mr-auto")}>
-                          <img src={m.image} alt="Uploaded attachment" className="w-full object-cover max-h-48" />
-                        </div>
-                      )}
-                      
+            const isUser = m.role === 'user'
+            const agentInfo = AGENTS.find(a => a.id === m.agent)
+            return (
+              <div key={idx} className={cn("flex items-start gap-4 max-w-5xl mx-auto group/bubble relative", isUser ? 'flex-row-reverse' : '')}>
+                 <div className={cn(
+                   "h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center font-black text-xs shadow-md border",
+                   isUser ? 'bg-slate-800 border-white/10 text-slate-300' : `${agentInfo?.color || 'bg-indigo-600'} border-transparent text-white`
+                 )}>
+                   {isUser ? 'U' : (m.agent || 'AI')}
+                 </div>
+                 
+                 <div className={cn("flex-1 min-w-0 space-y-1.5 relative", isUser ? 'text-right' : 'text-left')}>
+                    <div className={cn(
+                      "p-5 rounded-[24px] break-words text-slate-300 font-medium leading-relaxed overflow-hidden relative group/inner border border-white/5",
+                      isUser ? 'bg-white/5 ml-20 rounded-tr-[4px]' : 'enterprise-glass mr-20 rounded-tl-[4px]'
+                    )}>
+                       {/* Attached Multimodal Image inside chat bubble */}
+                       {m.image && (
+                         <div className={cn("mb-4 overflow-hidden rounded-xl border border-white/10 max-w-sm", isUser ? "ml-auto" : "mr-auto")}>
+                           <img src={m.image} alt="Uploaded attachment" className="w-full object-cover max-h-48" />
+                         </div>
+                       )}
+                       
+                       <ReactMarkdown
+                         components={{
+                           code({ node, inline, className, children, ...props }) {
+                             const match = /language-(\w+)/.exec(className || '')
+                             const isMermaid = match && match[1] === 'mermaid'
+                             const codeString = String(children).replace(/\n$/, '')
+                             
+                             if (isMermaid) {
+                               return <MermaidRenderer chart={codeString} />
+                             }
+                             
+                             if (!inline && match) {
+                               const lang = match[1]
+                               return (
+                                 <div className="my-4 rounded-2xl overflow-hidden border border-white/10 bg-[#03040b]/90 font-mono text-xs text-slate-300 text-left">
+                                   <div className="flex items-center justify-between px-4 py-2 border-b border-white/5 bg-white/[0.02]">
+                                     <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">{lang}</span>
+                                     <button 
+                                       onClick={() => navigator.clipboard.writeText(codeString)}
+                                       className="flex items-center gap-1 text-[9px] font-bold text-slate-500 hover:text-slate-300 transition-colors uppercase"
+                                     >
+                                       <Copy size={10} /> Copy
+                                     </button>
+                                   </div>
+                                   <pre className="p-4 overflow-x-auto custom-scroll leading-relaxed whitespace-pre">
+                                     <code>{codeString}</code>
+                                   </pre>
+                                 </div>
+                               )
+                             }
+                             
+                             return (
+                               <code className={cn("px-1.5 py-0.5 rounded-md bg-white/5 border border-white/5 text-indigo-400 font-mono text-xs", className)} {...props}>
+                                 {children}
+                               </code>
+                             )
+                           }
+                         }}
+                       >
+                         {m.text}
+                       </ReactMarkdown>
+
+                       {/* Hover Actions */}
+                       <div className={cn(
+                         "absolute top-4 right-4 flex gap-1.5 opacity-0 group-hover/bubble:opacity-100 transition-opacity duration-300 z-10",
+                         isUser && "left-4 right-auto"
+                       )}>
+                         <button 
+                           onClick={() => handleCopyMessage(m.text, idx)}
+                           className="p-1.5 rounded-lg bg-black/60 border border-white/10 text-slate-400 hover:text-white transition-colors"
+                           title="Copy content"
+                         >
+                           {copiedMsgId === idx ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                         </button>
+                         {!isUser && (
+                           <button 
+                             onClick={() => setDraft(messages[idx - 1]?.text || "")}
+                             className="p-1.5 rounded-lg bg-black/60 border border-white/10 text-slate-400 hover:text-white transition-colors"
+                             title="Load prompt to input"
+                           >
+                             <RotateCcw size={12} />
+                           </button>
+                         )}
+                       </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 px-2 text-[9px] font-black text-slate-600 uppercase tracking-wider">
+                       {!isUser && <span className={cn(agentInfo?.text || 'text-indigo-400')}>{agentInfo?.name || 'AI Assistant'}</span>}
+                       <span>{new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                 </div>
+              </div>
+            )
+          })}
+
+         {/* Typing/Streaming indicator */}
+         {isStreaming && !isCascadeMode && (
+           <div className="flex items-start gap-4 max-w-5xl mx-auto">
+              <div className={cn(
+                "h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center text-white font-black text-xs border border-transparent shadow-md",
+                currentAgentInfo.color
+              )}>
+                 {activeAgent}
+              </div>
+              <div className="flex-1 enterprise-glass p-5 rounded-[24px] mr-20 border border-indigo-500/10 relative overflow-hidden rounded-tl-[4px]">
+                 {streamingText ? (
+                   <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed font-medium">
                       <ReactMarkdown
                         components={{
                           code({ node, inline, className, children, ...props }) {
@@ -661,73 +790,89 @@ As the Project Manager, synthesize a complete delivery plan including:
                             if (isMermaid) {
                               return <MermaidRenderer chart={codeString} />
                             }
+                            
+                            if (!inline && match) {
+                              const lang = match[1]
+                              return (
+                                <div className="my-4 rounded-2xl overflow-hidden border border-white/10 bg-[#03040b]/90 font-mono text-xs text-slate-300 text-left">
+                                  <div className="flex items-center justify-between px-4 py-2 border-b border-white/5 bg-white/[0.02]">
+                                    <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">{lang}</span>
+                                    <button 
+                                      onClick={() => navigator.clipboard.writeText(codeString)}
+                                      className="flex items-center gap-1 text-[9px] font-bold text-slate-500 hover:text-slate-300 transition-colors uppercase"
+                                    >
+                                      <Copy size={10} /> Copy
+                                    </button>
+                                  </div>
+                                  <pre className="p-4 overflow-x-auto custom-scroll leading-relaxed whitespace-pre">
+                                    <code>{codeString}</code>
+                                  </pre>
+                                </div>
+                              )
+                            }
+                            
                             return (
-                              <code className={className} {...props}>
+                              <code className={cn("px-1.5 py-0.5 rounded-md bg-white/5 border border-white/5 text-indigo-400 font-mono text-xs", className)} {...props}>
                                 {children}
                               </code>
                             )
                           }
                         }}
                       >
-                        {m.text}
+                        {streamingText}
                       </ReactMarkdown>
+                      <span className="inline-block h-3.5 w-1 bg-indigo-500 ml-1 animate-pulse" />
                    </div>
-                   <div className="flex items-center gap-2 px-2 text-[9px] font-black text-slate-600 uppercase tracking-wider">
-                      {!isUser && <span className={cn(agentInfo?.text || 'text-indigo-400')}>{agentInfo?.name || 'AI Assistant'}</span>}
-                      <span>{new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                 ) : (
+                   <div className="flex items-center gap-1.5 py-1.5">
+                     <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                     <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                     <span className="h-2 w-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                    </div>
-                </div>
-             </div>
-           )
-         })}
-
-         {/* Streaming indicator */}
-         {isStreaming && !isCascadeMode && (
-           <div className="flex items-start gap-4 max-w-5xl mx-auto">
-              <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center text-white font-black text-xs", currentAgentInfo.color)}>
-                 {activeAgent}
-              </div>
-              <div className="flex-1 enterprise-glass p-5 rounded-[24px] mr-20 border border-indigo-500/20">
-                 <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed font-medium">
-                    <ReactMarkdown
-                      components={{
-                        code({ node, inline, className, children, ...props }) {
-                          const match = /language-(\w+)/.exec(className || '')
-                          const isMermaid = match && match[1] === 'mermaid'
-                          const codeString = String(children).replace(/\n$/, '')
-                          
-                          if (isMermaid) {
-                            return <MermaidRenderer chart={codeString} />
-                          }
-                          return (
-                            <code className={className} {...props}>
-                              {children}
-                            </code>
-                          )
-                        }
-                      }}
-                    >
-                      {streamingText}
-                    </ReactMarkdown>
-                 </div>
-                 <span className="inline-block h-3 w-1 bg-indigo-500 ml-1 animate-pulse" />
+                 )}
               </div>
            </div>
          )}
 
          {/* Cascade Mode Orchestration Indicators */}
          {isStreaming && isCascadeMode && (
-           <div className="max-w-5xl mx-auto p-4 rounded-2xl bg-white/[0.01] border border-white/5 space-y-4">
-             <div className="flex items-center gap-3">
-               <Cpu size={16} className="text-indigo-400 animate-spin" />
-               <span className="text-xs font-black text-white uppercase tracking-wider">Multi-Agent Cascade Executing</span>
+           <div className="max-w-5xl mx-auto p-6 rounded-3xl enterprise-glass border border-indigo-500/20 bg-indigo-500/5 space-y-5">
+             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+               <div className="flex items-center gap-3">
+                 <div className="h-8 w-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                   <Cpu size={16} className="animate-spin-slow" />
+                 </div>
+                 <div>
+                   <span className="text-xs font-black text-white uppercase tracking-widest">Multi-Agent Cascade Collaboration</span>
+                   <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Orchestrating end-to-end delivery package</p>
+                 </div>
+               </div>
+               <span className="text-[10px] font-black text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20 uppercase tracking-widest">
+                 Est. Time: ~45s
+               </span>
              </div>
+             
+             {/* Progress Bar */}
+             <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden relative">
+               <motion.div 
+                 className="absolute left-0 top-0 bottom-0 bg-indigo-500"
+                 animate={{
+                   width: 
+                     cascadeStep === 'BA' ? '25%' : 
+                     cascadeStep === 'SA' ? '50%' : 
+                     cascadeStep === 'QA' ? '75%' : 
+                     cascadeStep === 'PM' ? '100%' : '0%'
+                 }}
+                 transition={{ duration: 0.5 }}
+               />
+             </div>
+             
              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                {[
-                 { step: 'BA', label: 'Business Analyst', desc: 'Drafting BRD Stories' },
-                 { step: 'SA', label: 'Tech Architect', desc: 'Designing DB Schema' },
+                 { step: 'BA', label: 'Business Analyst', desc: 'Drafting BRD & Stories' },
+                 { step: 'SA', label: 'Tech Architect', desc: 'Designing DB & API Schema' },
                  { step: 'QA', label: 'QA Engineer', desc: 'Structuring Test Cases' },
-                 { step: 'PM', label: 'Project Manager', desc: 'Synthesizing Milestones' }
+                 { step: 'PM', label: 'Project Manager', desc: 'Synthesizing Roadmap' }
                ].map(item => {
                  const isDone = ['BA', 'SA', 'QA', 'PM'].indexOf(item.step) < ['BA', 'SA', 'QA', 'PM'].indexOf(cascadeStep)
                  const isActive = cascadeStep === item.step
@@ -735,7 +880,7 @@ As the Project Manager, synthesize a complete delivery plan including:
                    <div 
                      key={item.step} 
                      className={cn(
-                       "p-3 rounded-xl border transition-all text-left",
+                       "p-3 rounded-2xl border transition-all text-left",
                        isActive ? "bg-indigo-500/10 border-indigo-500/40 shadow-glow-indigo animate-pulse" :
                        isDone ? "bg-emerald-500/5 border-emerald-500/20 opacity-80" : "bg-white/[0.01] border-white/5 opacity-40"
                      )}

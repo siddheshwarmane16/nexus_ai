@@ -1,5 +1,6 @@
 import { useState, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import ReactMarkdown from "react-markdown"
 import { 
   FileUp, 
   FileText, 
@@ -17,7 +18,11 @@ import {
   ArrowRight,
   Clipboard,
   Edit2,
-  Check
+  Check,
+  ShieldAlert,
+  AlertCircle,
+  Calendar,
+  Users
 } from "lucide-react"
 import { cn } from "../lib/utils"
 import { callGeminiAPI } from "../api/gemini"
@@ -39,6 +44,51 @@ export default function StudioView() {
   const [copiedTab, setCopiedTab] = useState(null)
   const [isEditingKit, setIsEditingKit] = useState(false)
   const fileInputRef = useRef(null)
+
+  // ─── Drag and Drop States & Helper ────────────────────────────────────
+  const [isDragging, setIsDragging] = useState(false)
+  
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+  
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+  
+  const handleDrop = async (e) => {
+    e.preventDefault()
+    setIsDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const fakeEvent = { target: { files: e.dataTransfer.files } }
+      await handleFileUpload(fakeEvent)
+    }
+  }
+
+  const downloadMarkdown = (sectionKey, content) => {
+    if (!content) return
+    const element = document.createElement("a")
+    const file = new Blob([content], {type: 'text/markdown'})
+    element.href = URL.createObjectURL(file)
+    element.download = `${activeFile?.name.split('.')[0] || 'nexus'}_${sectionKey}.md`
+    document.body.appendChild(element)
+    element.click()
+    document.body.removeChild(element)
+  }
+
+  const tabIcons = {
+    prd: <FileText size={12} className="text-indigo-400" />,
+    brd: <Layers size={12} className="text-sky-400" />,
+    srs: <FileCode size={12} className="text-purple-400" />,
+    wbs: <CheckCircle2 size={12} className="text-emerald-400" />,
+    user_stories: <Users size={12} className="text-amber-400" />,
+    sprint_plan: <Calendar size={12} className="text-rose-400" />,
+    risk_register: <ShieldAlert size={12} className="text-orange-400" />,
+    release_plan: <Zap size={12} className="text-pink-400" />,
+    testing_strategy: <AlertCircle size={12} className="text-teal-400" />,
+    deployment_plan: <Cpu size={12} className="text-blue-400" />
+  }
 
   const handleFileUpload = async (e) => {
     const rawFiles = Array.from(e.target.files)
@@ -270,7 +320,15 @@ Cloud architectures, hosting parameters.`
          {/* Upload Zone */}
          <div 
            onClick={() => fileInputRef.current?.click()}
-           className="w-full h-36 rounded-[28px] border-2 border-dashed border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-indigo-500/20 transition-all flex flex-col items-center justify-center gap-3 group cursor-pointer mb-8"
+           onDragOver={handleDragOver}
+           onDragLeave={handleDragLeave}
+           onDrop={handleDrop}
+           className={cn(
+             "w-full h-36 rounded-[28px] border-2 border-dashed transition-all flex flex-col items-center justify-center gap-3 group cursor-pointer mb-8 relative overflow-hidden",
+             isDragging 
+               ? "border-indigo-500 bg-indigo-500/10 shadow-glow-indigo animate-pulse" 
+               : "border-white/5 bg-white/[0.01] hover:bg-white/[0.03] hover:border-indigo-500/20"
+           )}
          >
             <input type="file" hidden ref={fileInputRef} multiple onChange={handleFileUpload} accept=".pdf,.docx,.xlsx,.csv,.txt,image/*" />
             <div className="h-10 w-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
@@ -325,18 +383,46 @@ Cloud architectures, hosting parameters.`
       {/* ══ RIGHT: AI ANALYSIS & PROJECT KIT PANEL ═════════════════════════ */}
       <div className="flex-1 flex flex-col relative bg-black/10">
          {isAnalyzing ? (
-           <div className="flex-1 flex flex-col items-center justify-center space-y-8">
-              <div className="relative">
-                 <div className="h-28 w-28 rounded-full border-4 border-indigo-500/10 border-t-indigo-500 animate-spin" />
-                 <div className="absolute inset-0 flex items-center justify-center text-indigo-500">
-                    <Cpu size={28} className="animate-pulse" />
-                 </div>
-              </div>
-              <div className="text-center">
-                 <h4 className="text-lg font-black text-white mb-1">Nexus Intelligence pipeline...</h4>
-                 <p className="text-xs text-slate-500 font-medium">Running parser, extracting text and executing analysis</p>
-              </div>
-           </div>
+            <div className="flex-1 flex flex-col items-center justify-center space-y-8 p-10">
+               <div className="relative">
+                  <div className="h-24 w-24 rounded-full border-4 border-indigo-500/10 border-t-indigo-500 animate-spin" />
+                  <div className="absolute inset-0 flex items-center justify-center text-indigo-500">
+                     <Cpu size={24} className="animate-pulse" />
+                  </div>
+               </div>
+               
+               <div className="text-center">
+                  <h4 className="text-base font-black text-white mb-1">Nexus Intelligence pipeline...</h4>
+                  <p className="text-xs text-slate-500 font-medium">Running parser, extracting text and executing analysis</p>
+               </div>
+
+               <div className="w-full max-w-xs space-y-3 pt-4 border-t border-white/5">
+                 {[
+                   { label: 'Parsing & Extracting Text', status: 'done' },
+                   { label: 'Running Multi-Agent Models', status: 'active' },
+                   { label: 'Synthesizing Project Kit Files', status: 'pending' }
+                 ].map((step, idx) => (
+                   <div key={idx} className="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.01] border border-white/5">
+                     <div className={cn(
+                       "h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-black border",
+                       step.status === 'done' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
+                       step.status === 'active' ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-400 animate-pulse' :
+                       'border-white/10 text-slate-600'
+                     )}>
+                       {step.status === 'done' ? '✓' : idx + 1}
+                     </div>
+                     <span className={cn(
+                       "text-xs font-bold",
+                       step.status === 'done' ? 'text-slate-400' :
+                       step.status === 'active' ? 'text-white' :
+                       'text-slate-600'
+                     )}>
+                       {step.label}
+                     </span>
+                   </div>
+                 ))}
+               </div>
+            </div>
          ) : projectKit ? (
            // PROJECT KIT VIEW
            <div className="h-full flex flex-col p-6 overflow-hidden">
@@ -352,21 +438,28 @@ Cloud architectures, hosting parameters.`
                     >
                        <Edit2 size={14} /> {isEditingKit ? "Save Edit" : "Edit Document"}
                     </button>
+                    <button 
+                       onClick={() => downloadMarkdown(activeKitTab, projectKit[activeKitTab])}
+                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs transition-all shadow-glow-indigo"
+                     >
+                        <Download size={14} /> Export MD
+                     </button>
                  </div>
               </div>
 
               {/* Kit Tab Select */}
-              <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-white/5 border border-white/5 mb-6 flex-shrink-0">
+              <div className="flex flex-wrap gap-1.5 p-1.5 rounded-xl bg-white/5 border border-white/5 mb-6 flex-shrink-0">
                 {Object.keys(projectKit).map(key => (
                   <button
                     key={key}
                     onClick={() => setActiveKitTab(key)}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
-                      activeKitTab === key ? "bg-indigo-500 text-white shadow-glow-indigo" : "text-slate-400 hover:text-slate-200"
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all",
+                      activeKitTab === key ? "bg-indigo-500 text-white shadow-glow-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
                     )}
                   >
-                    {key.replace('_', ' ')}
+                    {tabIcons[key]}
+                    <span>{key.replace('_', ' ')}</span>
                   </button>
                 ))}
               </div>
@@ -389,12 +482,7 @@ Cloud architectures, hosting parameters.`
                 ) : (
                   <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed font-medium">
                      {projectKit[activeKitTab] ? (
-                       projectKit[activeKitTab].split('\n').map((line, i) => {
-                         if (line.startsWith('# ')) return <h1 key={i} className="text-2xl font-black text-white mt-4 mb-2">{line.substring(2)}</h1>
-                         if (line.startsWith('## ')) return <h2 key={i} className="text-lg font-black text-indigo-400 mt-3 mb-1.5">{line.substring(3)}</h2>
-                         if (line.startsWith('- ')) return <li key={i} className="ml-4 list-disc">{line.substring(2)}</li>
-                         return <p key={i} className="mb-2 text-slate-400">{line}</p>
-                       })
+                       <ReactMarkdown>{projectKit[activeKitTab]}</ReactMarkdown>
                      ) : (
                        <p className="italic text-slate-600">No content in this section.</p>
                      )}
@@ -438,11 +526,13 @@ Cloud architectures, hosting parameters.`
                          <h4 className="text-xs font-black text-indigo-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                             <CheckCircle2 size={14} className="text-indigo-400" /> Pipeline Results
                          </h4>
-                         <div className="prose prose-invert prose-sm text-slate-300 font-medium leading-relaxed max-w-none">
-                            {visualAnalysis.split('\n').map((line, i) => (
-                              <p key={i} className="mb-2 text-slate-400 text-[13px]">{line}</p>
-                            ))}
-                         </div>
+                          <div className="prose prose-invert prose-sm text-slate-300 font-medium leading-relaxed max-w-none">
+                             {visualAnalysis ? (
+                               <ReactMarkdown>{visualAnalysis}</ReactMarkdown>
+                             ) : (
+                               <p className="text-slate-500 italic">No analysis results yet.</p>
+                             )}
+                          </div>
                       </div>
                    </div>
 
